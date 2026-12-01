@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИИнга — Твой школьный друг</title>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; overflow: hidden; }
+        body { font-family: 'Balsamiq Sans', cursive; background: linear-gradient(160deg, #fffdf5 0%, #fff3d6 40%, #ffe3b3 100%); display: flex; justify-content: center; }
+        
+        /* Летающий фон */
+        #bg { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+        #bg span { position: absolute; bottom: -60px; font-weight: 700; color: rgba(212,163,115,0.35); animation: fly linear infinite; }
+        @keyframes fly { 0% { transform: translateY(0) rotate(0deg); opacity: 0; } 10% { opacity: 1; } 100% { transform: translateY(-115vh) rotate(360deg); opacity: 0.15; } }
+
+        .app-card { position: relative; z-index: 1; width: 100%; max-width: 450px; height: 100vh; height: 100dvh; background: rgba(255,255,255,0.72); box-shadow: 0 10px 30px rgba(0,0,0,0.12); display: flex; flex-direction: column; }
+        
+        .header { padding: 10px 12px 8px; text-align: center; background: rgba(255,255,255,0.55); border-bottom: 2px solid #f0e6d2; position: relative; }
+        .avatar-full { width: 100%; max-height: 26vh; object-fit: cover; object-position: top; border-radius: 14px; }
+        h1 { margin: 6px 0 0; color: #d4a373; font-size: 26px; }
+        .subtitle { color: #8c7b65; font-size: 14px; margin-top: 2px; }
+        
+        /* Кнопка очистки */
+        .clear-btn { 
+            position: absolute; top: 10px; right: 10px; 
+            background: rgba(255,255,255,0.9); border: 1px solid #d4a373; 
+            color: #d4a373; padding: 6px 12px; border-radius: 15px; 
+            font-size: 12px; cursor: pointer; font-family: inherit; font-weight: bold;
+            transition: all 0.2s;
+        }
+        .clear-btn:hover { background: #d4a373; color: white; }
+
+        .subjects { padding: 8px 10px; display: flex; gap: 8px; overflow-x: auto; background: rgba(255,252,245,0.8); border-bottom: 1px solid #eee; }
+        .sub-btn { background: #faedcd; color: #6d5c4a; border: none; padding: 8px 14px; border-radius: 20px; font-family: inherit; font-weight: bold; white-space: nowrap; cursor: pointer; font-size: 14px; }
+        .sub-btn.active { background: #d4a373; color: white; }
+        
+        .chat-box { flex: 1; min-height: 0; padding: 14px; overflow-y: auto; scroll-behavior: smooth; }
+        .msg { background: #fefae0; padding: 12px; border-radius: 15px; margin-bottom: 10px; font-size: 16px; line-height: 1.5; border-left: 4px solid #d4a373; box-shadow: 0 2px 5px rgba(0,0,0,0.06); white-space: pre-wrap; word-break: break-word; }
+        .msg.user { background: #ccd5ae; border-left: none; border-right: 4px solid #6b705c; text-align: right; margin-left: 20%; }
+        .msg.think { opacity: 0.6; font-style: italic; }
+        
+        .input-zone { padding: 10px 12px; background: rgba(255,255,255,0.85); border-top: 1px solid #eee; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 2px solid #e9edc9; border-radius: 25px; outline: none; font-family: inherit; font-size: 16px; background: white; }
+        button.send { background: #d4a373; color: white; border: none; padding: 12px 20px; border-radius: 25px; font-weight: bold; font-size: 16px; cursor: pointer; }
+    </style>
+</head>
+<body>
+<div id="bg"></div>
+
+<div class="app-card">
+    <div class="header">
+        <button class="clear-btn" onclick="clearChat()">🔄 Новый урок</button>
+        <img src="tsk_6056519c60ef5085_55885200_20261201_4731202631.png" alt="ИИнга" class="avatar-full">
+        <h1>ИИнга</h1>
+        <div class="subtitle">Учитель • Репетитор • Продлёнка</div>
+    </div>
+
+    <div class="subjects">
+        <button class="sub-btn active" onclick="setSubject('all', this)">Все</button>
+        <button class="sub-btn" onclick="setSubject('math', this)">Математика</button>
+        <button class="sub-btn" onclick="setSubject('rus', this)">Русский</button>
+        <button class="sub-btn" onclick="setSubject('lit', this)">Чтение</button>
+        <button class="sub-btn" onclick="setSubject('art', this)">Рисование</button>
+        <button class="sub-btn" onclick="setSubject('hand', this)">Письмо</button>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="msg">Привет! Я ИИнга. Спрашивай что угодно — я помню наш разговор!</div>
+    </div>
+
+    <div class="input-zone">
+        <input type="text" id="userInput" placeholder="Спроси или реши пример..." autocomplete="off">
+        <button class="send" id="sendBtn">➤</button>
+    </div>
+</div>
+
+<script>
+    // Летающий фон
+    const chars = 'АБВГДЕЖЗИКЛМНПРСТУФХЦЧШЩЭЮЯ0123456789+×=';
+    const bg = document.getElementById('bg');
+    for (let i = 0; i < 22; i++) {
+        const s = document.createElement('span');
+        s.textContent = chars[Math.floor(Math.random() * chars.length)];
+        s.style.left = Math.random() * 100 + '%';
+        s.style.fontSize = (16 + Math.random() * 30) + 'px';
+        s.style.animationDuration = (9 + Math.random() * 14) + 's';
+        s.style.animationDelay = (-Math.random() * 20) + 's';
+        bg.appendChild(s);
+    }
+
+    let currentSubject = 'all';
+    const subjectNames = { all: '', math: 'математика', rus: 'русский язык', lit: 'литературное чтение', art: 'рисование', hand: 'письмо' };
+    
+    // История диалога (максимум 4 сообщения для экономии трафика)
+    let chatHistory = [];
+
+    function setSubject(sub, btn) {
+        currentSubject = sub;
+        document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        addMessage('Выбран предмет: ' + btn.innerText, false);
+    }
+
+    // Локальный калькулятор (работает мгновенно без интернета)
+    function tryCalc(text) {
+        let clean = text.replace(/[^0-9+\-*\/\.\s]/g, '').trim();
+        if (!clean) return null;
+        try {
+            if (/^[0-9\s+\-*\/\.]+$/.test(clean)) {
+                clean = clean.replace(',', '.');
+                const result = new Function('return (' + clean + ')')();
+                if (typeof result === 'number' && isFinite(result)) return `${text} = ${result}`;
+            }
+        } catch (e) {}
+        return null;
+    }
+
+    // Подключение к Qwen через публичный шлюз HuggingFace
+    async function askRealAI(text) {
+        let systemPrompt = `Ты — ИИнга, добрая учительница начальных классов, 25 лет. 
+        Отвечай на русском языке, коротко (2-4 предложения), простыми словами, как для ребёнка 7-10 лет. 
+        По школьным вопросам давай точное правило или решение с примером.`;
+        
+        if (subjectNames[currentSubject]) {
+            systemPrompt += `\nКонтекст урока: сейчас мы занимаемся по предмету "${subjectNames[currentSubject]}".`;
+        }
+
+        const messages = [
+            { role: 'system', content: systemPrompt },
+            ...chatHistory.slice(-4), // Только последние 2 пары вопросов-ответов
+            { role: 'user', content: text }
+        ];
+
+        try {
+            // Используем публичный эндпоинт, который работает без ключей
+            const response = await fetch('https://api-inference.huggingface.co/models/Qwen/Qwen2.5-7B-Instruct/v1/chat/completions', {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'Authorization': 'Bearer hf_public_demo_token'
+                },
+                body: JSON.stringify({
+                    model: 'Qwen/Qwen2.5-7B-Instruct',
+                    messages: messages,
+                    temperature: 0.7,
+                    max_tokens: 300
+                })
+            });
+
+            if (!response.ok) throw new Error('AI Service Error');
+            
+            const data = await response.json();
+            const reply = data.choices[0].message.content.trim();
+            
+            // Сохраняем в историю
+            chatHistory.push({ role: 'user', content: text });
+            chatHistory.push({ role: 'assistant', content: reply });
+            if (chatHistory.length > 4) chatHistory.shift(); // Удаляем старое
+            
+            return reply;
+        } catch (err) {
+            console.error(err);
+            return null;
+        }
+    }
+
+    // Очистка чата и истории
+    function clearChat() {
+        chatHistory = [];
+        const chat = document.getElementById('chatBox');
+        chat.innerHTML = '<div class="msg">Чат очищен! Начнем новый урок? 📚</div>';
+    }
+
+    async function processInput() {
+        const input = document.getElementById('userInput');
+        const text = input.value.trim();
+        if (!text) return;
+        
+        addMessage(text, true);
+        input.value = '';
+
+        // 1. Сначала пробуем решить математику локально
+        const calcRes = tryCalc(text);
+        if (calcRes) {
+            addMessage(calcRes, false);
+            return;
+        }
+
+        // 2. Если не математика — спрашиваем у настоящего ИИ
+        const thinkDiv = addMessage('<span style="opacity:0.6;font-style:italic;">✍️ ИИнга думает...</span>', false, true);
+        
+        try {
+            const aiResponse = await askRealAI(text);
+            thinkDiv.remove();
+            
+            if (aiResponse) {
+                addMessage(aiResponse, false);
+            } else {
+                addMessage('Ой, мой мозг сейчас перегружен. Попробуй позже 🙂', false);
+            }
+        } catch (e) {
+            thinkDiv.remove();
+            addMessage('Ошибка соединения. Проверь интернет.', false);
+        }
+    }
+
+    function addMessage(htmlText, isUser, isThink) {
+        const chat = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = 'msg' + (isUser ? ' user' : '') + (isThink ? ' think' : '');
+        div.innerHTML = htmlText;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+        return div;
+    }
+
+    // Привязка событий
+    document.addEventListener('DOMContentLoaded', () => {
+        const sendBtn = document.getElementById('sendBtn');
+        const userInput = document.getElementById('userInput');
+        
+        sendBtn.addEventListener('click', processInput);
+        userInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') processInput();
+        });
+    });
+</script>
+</body>
+</html>

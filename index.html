@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ИИнга - Твой школьный друг</title>
+    <link href="https://fonts.googleapis.com/css2?family=Balsamiq+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            font-family: 'Balsamiq Sans', cursive; 
+            /* Надежный школьный фон через CSS */
+            background: linear-gradient(135deg, #fdfbf7 0%, #fff9e6 100%);
+            margin: 0; display: flex; justify-content: center; min-height: 100vh; 
+        }
+        .app-card { 
+            width: 100%; max-width: 450px; background: white; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1); border-radius: 0; 
+            display: flex; flex-direction: column; height: 100vh; 
+            border-left: 5px solid #d4a373; border-right: 5px solid #d4a373;
+        }
+        
+        /* Шапка с фото ИИнги */
+        .header { 
+            background: #fff; padding: 15px; text-align: center; 
+            border-bottom: 2px dashed #e9edc9;
+        }
+        .avatar-full { 
+            width: 100%; max-height: 280px; object-fit: cover; 
+            border-radius: 15px; margin-bottom: 10px; 
+            box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+        }
+        h1 { margin: 0; color: #d4a373; font-size: 32px; }
+        .subtitle { color: #6b705c; font-size: 16px; margin-top: 5px; font-weight: bold; }
+
+        /* Меню предметов */
+        .subjects { 
+            padding: 10px; display: flex; gap: 8px; overflow-x: auto; 
+            background: #fffcf5; border-bottom: 1px solid #eee; 
+        }
+        .sub-btn { 
+            background: #faedcd; color: #6d5c4a; border: none; 
+            padding: 8px 15px; border-radius: 20px; font-family: inherit; 
+            font-weight: bold; white-space: nowrap; cursor: pointer; 
+        }
+        .sub-btn.active { background: #d4a373; color: white; }
+
+        /* Чат */
+        .chat-box { flex: 1; padding: 20px; overflow-y: auto; background: #fff; }
+        .msg { 
+            background: #fefae0; padding: 12px; border-radius: 15px; 
+            margin-bottom: 10px; font-size: 16px; line-height: 1.5; 
+            border-left: 4px solid #d4a373; 
+        }
+        .msg.user { background: #ccd5ae; border-left: none; border-right: 4px solid #6b705c; text-align: right; margin-left: 20%; }
+
+        /* Ввод */
+        .input-zone { padding: 15px; background: white; border-top: 1px solid #eee; display: flex; gap: 10px; }
+        input { flex: 1; padding: 12px; border: 2px solid #e9edc9; border-radius: 25px; outline: none; font-family: inherit; }
+        button.send { background: #d4a373; color: white; border: none; padding: 12px 20px; border-radius: 25px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="app-card">
+    <div class="header">
+        <!-- ВАЖНО: Убедись, что файл называется iinga.jpg и лежит рядом с index.html -->
+        <img src="iinga.jpg" alt="ИИнга" class="avatar-full">
+        <h1>ИИнга</h1>
+        <div class="subtitle">Учитель • Репетитор • Продлёнка</div>
+    </div>
+
+    <div class="subjects" id="subjectMenu">
+        <button class="sub-btn active" onclick="setSubject('all')">Все</button>
+        <button class="sub-btn" onclick="setSubject('math')">Математика</button>
+        <button class="sub-btn" onclick="setSubject('rus')">Русский язык</button>
+        <button class="sub-btn" onclick="setSubject('lit')">Литература</button>
+        <button class="sub-btn" onclick="setSubject('art')">Рисование</button>
+        <button class="sub-btn" onclick="setSubject('hand')">Письмо</button>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+        <div class="msg">Привет! Я ИИнга. Спроси меня про гласные, согласные или примеры. Я помогу!</div>
+    </div>
+
+    <div class="input-zone">
+        <input type="text" id="userInput" placeholder="Спроси про правило...">
+        <button class="send" onclick="askIinga()">➤</button>
+    </div>
+</div>
+
+<script>
+    // РАСШИРЕННАЯ БАЗА ЗНАНИЙ (Элементарный уровень)
+    const database = [
+        // РУССКИЙ ЯЗЫК
+        { subject: 'rus', keys: ['жи', 'ши'], answer: 'Запомни: ЖИ-ШИ пиши с буквой И! 🐝' },
+        { subject: 'rus', keys: ['ча', 'ща'], answer: 'ЧА-ЩА пиши с буквой А! 🌿' },
+        { subject: 'rus', keys: ['чу', 'щу'], answer: 'ЧУ-ЩУ пиши с буквой У! 🚌' },
+        { subject: 'rus', keys: ['гласн'], answer: 'Гласные буквы: А, О, У, Ы, Э, Е, Ё, Ю, Я, И. Их можно петь!' },
+        { subject: 'rus', keys: ['согласн'], answer: 'Согласные буквы — все остальные. Их нельзя петь, они встречают преграду.' },
+        { subject: 'rus', keys: ['алфавит', 'азбука'], answer: 'В русском алфавите 33 буквы.' },
+        
+        // МАТЕМАТИКА
+        { subject: 'math', keys: ['слож', 'плюс'], answer: 'При сложении числа увеличиваются. 2 + 3 = 5.' },
+        { subject: 'math', keys: ['вычит', 'минус'], answer: 'При вычитании числа уменьшаются. 5 - 2 = 3.' },
+        { subject: 'math', keys: ['больше', 'меньше'], answer: 'Больше — это когда ротик открыт к большому числу. Меньше — клювик к маленькому.' },
+        
+        // ЛИТЕРАТУРА
+        { subject: 'lit', keys: ['сказк'], answer: 'Сказки учат добру. Какие сказки ты любишь?' },
+        { subject: 'lit', keys: ['стих', 'рифм'], answer: 'Стихи — это когда слова красиво рифмуются, как кошка и окошко.' },
+        
+        // РИСОВАНИЕ
+        { subject: 'art', keys: ['цвет', 'краск'], answer: 'Основные цвета: красный, синий, желтый. Из них можно смешать все остальные!' },
+        
+        // ПИСЬМО
+        { subject: 'hand', keys: ['пропис', 'ручк'], answer: 'Держи ручку тремя пальцами. Пиши с наклоном вправо.' }
+    ];
+
+    let currentSubject = 'all';
+
+    function setSubject(sub) {
+        currentSubject = sub;
+        document.querySelectorAll('.sub-btn').forEach(b => b.classList.remove('active'));
+        event.target.classList.add('active');
+        addMessage(`Выбран предмет: ${event.target.innerText}`, false);
+    }
+
+    function askIinga() {
+        const input = document.getElementById('userInput');
+        const text = input.value.toLowerCase();
+        if (!text) return;
+
+        addMessage(input.value, true);
+        
+        let answer = "Хмм, я пока не знаю этого. Спроси про гласные, согласные или правила.";
+        
+        for (let item of database) {
+            if ((currentSubject === 'all' || item.subject === currentSubject) && 
+                item.keys.some(k => text.includes(k))) {
+                answer = item.answer;
+                break;
+            }
+        }
+
+        setTimeout(() => addMessage(answer, false), 500);
+        input.value = "";
+    }
+
+    function addMessage(text, isUser) {
+        const chat = document.getElementById('chatBox');
+        const div = document.createElement('div');
+        div.className = `msg ${isUser ? 'user' : ''}`;
+        div.innerText = text;
+        chat.appendChild(div);
+        chat.scrollTop = chat.scrollHeight;
+    }
+</script>
+</body>
+</html>
